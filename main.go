@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/unrolled/secure"
 	"go.icco.me/gutil/logging"
 	"go.icco.me/gutil/render"
 	"go.icco.me/gutil/tracing"
@@ -87,9 +88,13 @@ func realIPFromTrustedProxy(next http.Handler) http.Handler {
 	})
 }
 
+// csp allows nothing because every route returns JSON.
+const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
 func newRouter(log *zap.Logger) http.Handler {
 	r := chi.NewRouter()
 	r.Use(realIPFromTrustedProxy)
+	r.Use(secure.New(secure.Options{ContentSecurityPolicy: csp}).Handler)
 	r.Use(logging.Middleware(log))
 	r.Get("/", messageHandler)
 	return otelhttp.NewHandler(r, service,
