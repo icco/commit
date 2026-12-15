@@ -159,3 +159,16 @@ func TestRun(t *testing.T) {
 		t.Fatalf("run error: %v", err)
 	}
 }
+
+// TestContentSecurityPolicy asserts the router sends the locked-down CSP and no HSTS.
+func TestContentSecurityPolicy(t *testing.T) {
+	h := newRouter(zap.NewNop())
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://tristan.example.com/", nil))
+	if got := rec.Header().Get("Content-Security-Policy"); got != csp {
+		t.Errorf("Content-Security-Policy = %q, want %q", got, csp)
+	}
+	if got := rec.Header().Get("Strict-Transport-Security"); got != "" {
+		t.Errorf("Strict-Transport-Security = %q, want empty", got)
+	}
+}
